@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>쇼츠 메이커 — 사진으로 세로 영상 만들기</title>
+<style>
+  :root {
+    --bg: #0b0b12;
+    --card: #15161f;
+    --card2: #1c1e2a;
+    --line: #2a2d3d;
+    --txt: #eceef6;
+    --sub: #9aa0b5;
+    --accent: #7c5cff;
+    --accent2: #22d3a6;
+    --danger: #ff5d6c;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.45;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  button, input, select, textarea { font-family: inherit; font-size: 16px; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    background: rgba(11, 11, 18, 0.86);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .brand { font-weight: 800; font-size: 17px; letter-spacing: -0.3px; white-space: nowrap; }
+  .brand span { background: linear-gradient(120deg, #b6a3ff, #6fe6c2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stepper { display: flex; gap: 6px; margin-left: auto; }
+  .step-pill {
+    border: 1px solid var(--line); background: #14151f; color: var(--sub);
+    padding: 7px 11px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .step-pill b {
+    width: 18px; height: 18px; border-radius: 50%; background: #2a2d3d; color: #cfd3e6;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+  }
+  .step-pill.active { color: #fff; border-color: transparent; background: linear-gradient(135deg, #7c5cff, #5b8cff); }
+  .step-pill.active b { background: rgba(255, 255, 255, 0.24); color: #fff; }
+  .step-pill.done { color: #b9f6e4; border-color: #2a4d45; }
+
+  /* ---------- layout ---------- */
+  .layout { max-width: 1120px; margin: 0 auto; padding: 14px; display: block; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  h2 { font-size: 15px; margin: 0 0 10px; letter-spacing: -0.2px; }
+  .card-head h2 { margin-bottom: 0; }
+  .sub { color: var(--sub); font-size: 13px; margin: 0 0 12px; }
+  .tiny { color: var(--sub); font-size: 12px; margin: 8px 0 0; }
+  .badge { font-size: 12px; font-weight: 700; color: #cfd3e6; background: #262a3a; border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+  .link-btn { background: none; border: 0; color: var(--sub); font-size: 13px; text-decoration: underline; padding: 4px; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line);
+    background: #23263a; color: var(--txt); font-weight: 700; font-size: 16px;
+    transition: transform 0.06s ease, opacity 0.15s ease;
+  }
+  .btn:active { transform: scale(0.985); }
+  .btn.primary {
+    border: 0; color: #fff;
+    background: linear-gradient(135deg, #7c5cff, #5b8cff);
+    box-shadow: 0 8px 24px rgba(92, 92, 255, 0.28);
+  }
+  .btn.ghost { background: #1a1c28; }
+  .btn:disabled { opacity: 0.45; box-shadow: none; }
+  .btn.small { padding: 10px 14px; font-size: 14px; border-radius: 12px; width: auto; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
+    background: #23263a; color: #cfd3e6; font-size: 13px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .icon-btn:disabled { opacity: 0.3; }
+  .icon-btn.danger { color: var(--danger); }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+
+  /* ---------- drop zone ---------- */
+  .drop {
+    border: 2px dashed #343a52; border-radius: 16px; padding: 20px 14px;
+    text-align: center; transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .drop.over { border-color: var(--accent); background: rgba(124, 92, 255, 0.08); }
+  .hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  /* ---------- photo list ---------- */
+  .photo-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .list-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #22253422; }
+  .photo-item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card2); border: 1px solid #262a3a; border-radius: 14px; padding: 8px;
+  }
+  .ph-thumb { position: relative; width: 54px; height: 54px; border-radius: 10px; overflow: hidden; flex: 0 0 auto; background: #000; }
+  .ph-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph-num {
+    position: absolute; left: 3px; top: 3px; min-width: 18px; height: 18px; border-radius: 9px;
+    background: rgba(0, 0, 0, 0.66); color: #fff; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; padding: 0 4px;
+  }
+  .ph-body { flex: 1 1 auto; min-width: 0; }
+  .ph-name { font-size: 13px; color: #d7dbec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ph-caption {
+    width: 100%; margin-top: 5px; padding: 7px 9px; border-radius: 9px;
+    background: #12131c; border: 1px solid var(--line); font-size: 13px;
+  }
+  .ph-actions { display: flex; gap: 4px; flex: 0 0 auto; }
+  .empty { color: var(--sub); font-size: 13px; text-align: center; padding: 14px 0 4px; margin: 0; }
+
+  /* ---------- form ---------- */
+  .field { margin-top: 14px; }
+  .field:first-child { margin-top: 0; }
+  .label { display: block; font-size: 13px; color: var(--sub); margin-bottom: 7px; font-weight: 600; }
+  .select, .text-input, .text-area {
+    width: 100%; padding: 12px; border-radius: 12px; background: #12131c;
+    border: 1px solid var(--line); -webkit-appearance: none; appearance: none;
+  }
+  .select { background-image: linear-gradient(45deg, transparent 50%, #8d93aa 50%), linear-gradient(135deg, #8d93aa 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+  .text-area { resize: vertical; min-height: 62px; line-height: 1.4; }
+  .seg { display: flex; gap: 4px; background: #12131c; border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  .seg-btn {
+    flex: 1; padding: 10px 6px; border-radius: 9px; border: 0; background: transparent;
+    color: var(--sub); font-size: 13px; font-weight: 700;
+  }
+  .seg-btn.active { background: linear-gradient(135deg, rgba(124, 92, 255, 0.95), rgba(91, 140, 255, 0.95)); color: #fff; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  .range-row output { font-size: 13px; color: var(--sub); min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 2px; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+  .switch input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .file-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    padding: 13px; border-radius: 12px; border: 1px dashed #3a4058; background: #12131c; font-size: 14px; color: #cfd3e6;
+  }
+  .file-name { font-size: 12px; color: var(--accent2); margin-top: 8px; word-break: break-all; }
+  .status { font-size: 12px; color: var(--sub); margin-top: 8px; min-height: 16px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .chip { background: #1d2030; border: 1px solid #262a3a; border-radius: 999px; padding: 6px 12px; font-size: 12px; color: #cfd3e6; }
+  .chip b { color: #fff; font-weight: 700; }
+
+  /* ---------- preview ---------- */
+  .preview-card { padding: 12px; }
+  .preview-frame {
+    position: relative; width: 100%; aspect-ratio: 9 / 16; background: #000;
+    border-radius: 14px; overflow: hidden; border: 1px solid #23263a;
+  }
+  .preview-frame canvas { display: block; width: 100%; height: 100%; }
+  .ratio-badge {
+    position: absolute; right: 8px; top: 8px; font-size: 11px; font-weight: 700;
+    background: rgba(0, 0, 0, 0.55); color: #dfe3f5; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .player { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .play-btn {
+    width: 44px; height: 44px; flex: 0 0 auto; border-radius: 50%; border: 0;
+    background: linear-gradient(135deg, #7c5cff, #5b8cff); color: #fff; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .play-btn:disabled { opacity: 0.4; }
+  .time { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; flex: 0 0 auto; min-width: 78px; text-align: right; }
+  .seek { flex: 1 1 auto; }
+
+  /* ---------- render ---------- */
+  .progress-wrap { margin-top: 12px; display: none; }
+  .progress-wrap.show { display: block; }
+  .bar { height: 8px; border-radius: 999px; background: #23263a; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #7c5cff, #22d3a6); transition: width 0.12s linear; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); margin-top: 7px; font-variant-numeric: tabular-nums; }
+  .note { font-size: 12px; color: var(--sub); margin-top: 12px; line-height: 1.5; }
+  .note b { color: #cfd3e6; }
+  .result { margin-top: 14px; }
+  .result video { width: 100%; border-radius: 14px; background: #000; display: block; }
+  .file-meta { font-size: 12px; color: var(--sub); margin: 10px 0; word-break: break-all; }
+  .result .row { margin-top: 8px; }
+  a.btn { text-decoration: none; }
+
+  /* ---------- bottom nav ---------- */
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    display: flex; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(11, 11, 18, 0.9);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    backdrop-filter: saturate(160%) blur(14px);
+    border-top: 1px solid var(--line);
+    max-width: 1120px; margin: 0 auto;
+  }
+  .bottom-nav .btn { flex: 1; }
+  .bottom-nav .btn.ghost { flex: 0 0 110px; }
+
+  /* ---------- overlays ---------- */
+  #busy {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+    background: rgba(6, 6, 10, 0.72);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  #busy.show { display: flex; }
+  .spinner {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.18); border-top-color: #8f74ff;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #busyText { font-size: 14px; color: #dfe3f5; }
+  #toast {
+    position: fixed; left: 50%; transform: translate(-50%, 14px);
+    bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 70;
+    background: #24283a; color: #fff; border: 1px solid #333a52; border-radius: 12px;
+    padding: 11px 16px; font-size: 14px; max-width: min(90vw, 460px); text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* live render canvas shown inside the preview frame while recording */
+  #renderCanvas { display: none; width: 100%; height: 100%; }
+  .preview-frame.rendering #previewCanvas { display: none; }
+  .preview-frame.rendering #renderCanvas { display: block; }
+  #photoCount:empty { display: none; }
+  .result video { display: block; margin: 0 auto; width: auto; height: auto; max-width: 100%; max-height: 70vh; border-radius: 14px; background: #000; }
+  @media (min-width: 900px) { .result video { max-height: 62vh; } }
+  @media (max-width: 899px) { .preview-col { max-width: 340px; margin: 0 auto; width: 100%; } }
+
+  /* ---------- desktop ---------- */
+  @media (min-width: 900px) {
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; align-items: start; padding: 20px; }
+    .preview-col { position: sticky; top: 76px; }
+    .card { padding: 18px; }
+    body { padding-bottom: 96px; }
+  }
+  @media (max-width: 899px) {
+    .layout.preview-first .preview-col { display: block; }
+    .layout.preview-first .col-main { order: 2; }
+    .layout.preview-first .preview-col { order: 1; }
+    .layout.preview-first { display: flex; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">🎬 <span>쇼츠 메이커</span></div>
+  <nav class="stepper" id="stepper">
+    <button class="step-pill active" data-step="1" type="button"><b>1</b> 사진</button>
+    <button class="step-pill" data-step="2" type="button"><b>2</b> 자막·음악</button>
+    <button class="step-pill" data-step="3" type="button"><b>3</b> 저장</button>
+  </nav>
+</header>
+
+<main class="layout" id="layout">
+  <div class="col-main">
+
+    <!-- ================= STEP 1 ================= -->
+    <section id="panel1" class="panel active">
+      <div class="card">
+        <h2>1. 사진 올리기</h2>
+        <p class="sub">여러 장을 한 번에 고르면 고른 순서대로 이어 붙여요. 올린 뒤에 순서를 바꿀 수 있어요.</p>
+        <div class="drop" id="dropZone">
+          <input id="photoInput" class="hidden-input" type="file" accept="image/*" multiple>
+          <button id="pickBtn" class="btn primary" type="button">사진 선택 (여러 장)</button>
+          <p class="tiny">아이폰: 사진 앱에서 여러 장 선택 · PC: 파일을 끌어다 놓아도 돼요</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>사진 목록<span class="badge" id="photoCount"></span></h2>
+          <button id="clearPhotos" class="link-btn" type="button">전체 삭제</button>
+        </div>
+        <p id="photoEmpty" class="empty">아직 사진이 없어요.</p>
+        <ul id="photoList" class="photo-list"></ul>
+        <div class="list-tools">
+          <label class="switch">
+            <input id="perPhotoToggle" type="checkbox">
+            <span>사진마다 다른 자막 쓰기</span>
+          </label>
+        </div>
+        <p class="tiny" id="perPhotoHint">켜면 사진마다 자막을 따로 넣을 수 있어요. 비워 둔 사진은 2단계의 한 줄 자막을 씁니다.</p>
+      </div>
+
+      <div class="card">
+        <h2>영상 설정</h2>
+        <div class="field">
+          <label class="label" for="slideSec">사진 한 장당 표시 시간</label>
+          <select id="slideSec" class="select">
+            <option value="1.5">1.5초</option>
+            <option value="2">2초</option>
+            <option value="2.5">2.5초</option>
+            <option value="3" selected>3초</option>
+            <option value="4">4초</option>
+            <option value="5">5초</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="label">전환 효과</span>
+          <div class="seg" id="transGroup">
+            <button class="seg-btn active" data-val="fade" type="button">페이드</button>
+            <button class="seg-btn" data-val="kenburns" type="button">줌인</button>
+            <button class="seg-btn" data-val="slide" type="button">슬라이드</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">화면 맞춤</span>
+          <div class="seg" id="fitGroup">
+            <button class="seg-btn active" data-val="cover" type="button">꽉 채우기</button>
+            <button class="seg-btn" data-val="blur" type="button">블러 배경</button>
+          </div>
+          <p class="tiny">세로 사진은 '꽉 채우기', 가로·정사각 사진은 '블러 배경'이 자연스러워요.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STEP 2 ================= -->
+    <section id="panel2" class="panel">
+      <div class="card">
+        <h2>2. 한 줄 자막</h2>
+        <p class="sub">영상 전체에 같은 자막이 들어갑니다. 비워 두면 자막 없이 만들어져요.</p>
+        <div class="field">
+          <label class="label" for="captionInput">자막 내용</label>
+          <textarea id="captionInput" class="text-area" rows="2" maxlength="80" placeholder="예: 오늘의 루틴, 3분이면 끝"></textarea>
+          <p class="tiny"><span id="captionCount">0</span> / 80자</p>
+        </div>
+        <div class="field">
+          <span class="label">자막 위치</span>
+          <div class="seg" id="capPosGroup">
+            <button class="seg-btn" data-val="top" type="button">상단</button>
+            <button class="seg-btn" data-val="center" type="button">중앙</button>
+            <button class="seg-btn active" data-val="bottom" type="button">하단</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="capSize">글자 크기</label>
+          <div class="range-row">
+            <input id="capSize" type="range" min="28" max="80" step="2" value="52">
+            <output id="capSizeVal">52</output>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">자막 스타일</span>
+          <div class="seg" id="capStyleGroup">
+            <button class="seg-btn active" data-val="shadow" type="button">그림자</button>
+            <button class="seg-btn" data-val="box" type="button">반투명 박스</button>
+            <button class="seg-btn" data-val="outline" type="button">외곽선</button>
+          </div>
+        </div>
+        <p class="tiny">사진마다 다른 자막을 넣으려면 1단계 '사진 목록'에서 '사진마다 다른 자막 쓰기'를 켜 주세요.</p>
+      </div>
+
+      <div class="card">
+        <h2>3. 배경 음악</h2>
+        <p class="sub">파일이 없어도 내장 음악을 바로 쓸 수 있어요.</p>
+        <div class="seg" id="musicGroup">
+          <button class="seg-btn active" data-val="none" type="button">없음</button>
+          <button class="seg-btn" data-val="piano" type="button">잔잔한 피아노</button>
+          <button class="seg-btn" data-val="beat" type="button">경쾌한 비트</button>
+          <button class="seg-btn" data-val="file" type="button">내 파일</button>
+        </div>
+
+        <div class="field" id="audioPickWrap" style="display:none">
+          <input id="audioInput" class="hidden-input" type="file" accept="audio/*">
+          <button id="audioPickBtn" class="file-btn" type="button">🎵 음악 파일 고르기 (MP3 / M4A / WAV)</button>
+          <div class="file-name" id="audioName"></div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="volRange">음량</label>
+          <div class="range-row">
+            <input id="volRange" type="range" min="0" max="100" step="5" value="85">
+            <output id="volVal">85</output>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button id="testPlayBtn" class="btn ghost small" type="button">▶ 음악 미리 듣기</button>
+        </div>
+        <div class="status" id="audioStatus"></div>
+      </div>
+    </section>
+
+    <!-- ================= STEP 3 ================= -->
+    <section id="panel3" class="panel">
+      <div class="card">
+        <h2>4. 미리보기 &amp; 저장</h2>
+        <div class="chips">
+          <span class="chip">사진 <b id="sumPhotos">0장</b></span>
+          <span class="chip">길이 <b id="sumDuration">0초</b></span>
+          <span class="chip">크기 <b>1080×1920</b></span>
+          <span class="chip">형식 <b id="sumFormat">-</b></span>
+        </div>
+        <p class="note" id="sumMusicNote"></p>
+        <button id="renderBtn" class="btn primary" type="button" style="margin-top:14px">영상 만들기</button>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="bar"><i id="renderBar"></i></div>
+          <div class="progress-meta">
+            <span id="renderPct">0%</span>
+            <span id="renderNote"></span>
+          </div>
+          <button id="cancelBtn" class="btn ghost small" type="button" style="margin-top:10px">중지</button>
+        </div>
+
+        <p class="note">
+          <b>실시간으로 녹화해요.</b> 15초 영상이면 약 15초 걸립니다. 만드는 동안 다른 앱으로 이동하거나 화면을 끄면 중단될 수 있어요.
+        </p>
+
+        <div class="result" id="resultCard" style="display:none">
+          <video id="resultVideo" controls playsinline webkit-playsinline></video>
+          <div class="file-meta" id="resultMeta"></div>
+          <div class="row">
+            <a id="downloadLink" class="btn primary" href="#" download>파일로 저장</a>
+            <button id="shareBtn" class="btn ghost" type="button" style="display:none">공유</button>
+          </div>
+          <p class="note" id="resultHint"></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>사용 팁</h2>
+        <p class="note">
+          · 영상 길이 = 사진 수 × 사진 한 장당 시간 (예: 6장 × 3초 = 18초)<br>
+          · 아이폰 HEIC 사진이 열리지 않으면 설정 › 카메라 › 포맷을 '높은 호환성'으로 바꾸거나, 사진 앱에서 공유할 때 'JPEG'로 내보내 주세요.<br>
+          · 세로(9:16) 사진이 가장 예쁘게 나옵니다. 가로 사진은 '블러 배경'을 켜 보세요.<br>
+          · 만든 영상은 저장 후 파일 앱(iPhone) 또는 다운로드 폴더(PC)에서 확인할 수 있어요.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= PREVIEW ================= -->
+  <div class="preview-col">
+    <div class="card preview-card">
+      <div class="preview-frame" id="previewFrame">
+        <canvas id="previewCanvas" width="360" height="640"></canvas>
+        <canvas id="renderCanvas" width="1080" height="1920"></canvas>
+        <span class="ratio-badge">9:16 · 1080×1920</span>
+      </div>
+      <div class="player">
+        <button id="playBtn" class="play-btn" type="button" aria-label="재생">▶</button>
+        <input id="seek" class="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="진행 바">
+        <span class="time" id="timeLabel">0:00 / 0:00</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="bottom-nav">
+  <button id="prevBtn" class="btn ghost" type="button" disabled>이전</button>
+  <button id="nextBtn" class="btn primary" type="button" disabled>다음: 자막·음악</button>
+</div>
+
+<div id="busy"><div class="spinner"></div><div id="busyText">처리 중…</div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =======================================================================
+     constants & tiny helpers
+     ======================================================================= */
+  var OUT_W = 1080;
+  var OUT_H = 1920;
+  var PREV_W = 360;
+  var PREV_H = 640;
+  var MAX_DIM = 1920;
+  var MAX_CAPTION = 80;
+  var FONT_STACK = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif';
+
+  function $(sel) { return document.querySelector(sel); }
+  function $$(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function fmtClock(sec) {
+    if (!isFinite(sec) || sec < 0) return '0:00';
+    var m = Math.floor(sec / 60);
+    var s = Math.floor(sec % 60);
+    return m + ':' + pad2(s);
+  }
+
+  function fmtBytes(n) {
+    if (n < 1024) return n + 'B';
+    if (n < 1024 * 1024) return Math.round(n / 1024) + 'KB';
+    return (n / 1024 / 1024).toFixed(1) + 'MB';
+  }
+
+  var toastTimer = 0;
+  function toast(msg) {
+    var node = $('#toast');
+    node.textContent = msg;
+    node.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { node.classList.remove('show'); }, 3000);
+  }
+
+  function busy(on, text) {
+    $('#busyText').textContent = text || '처리 중…';
+    $('#busy').classList.toggle('show', !!on);
+  }
+
+  /* =======================================================================
+     state
+     ======================================================================= */
+  var state = {
+    photos: [],
+    slideSec: 3,
+    transition: 'fade',
+    fit: 'cover',
+    caption: '',
+    capPos: 'bottom',
+    capSize: 52,
+    capStyle: 'shadow',
+    perPhoto: false,
+    music: 'none',
+    volume: 0.85,
+    audioFile: null
+  };
+
+  var photoSeq = 1;
+
+  /* =======================================================================
+     DOM refs
+     ======================================================================= */
+  var previewCanvas = $('#previewCanvas');
+  var pctx = previewCanvas.getContext('2d');
+  var renderCanvas = $('#renderCanvas');
+  var rctx = renderCanvas.getContext('2d', { alpha: false });
+
+  /* =======================================================================
+     photos
+     ======================================================================= */
+  function loadImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('decode failed'));
+      };
+      img.src = url;
+    });
+  }
+
+  function sourceCanvasFrom(img) {
+    var w0 = img.naturalWidth || img.width;
+    var h0 = img.naturalHeight || img.height;
+    var s = Math.min(1, MAX_DIM / Math.max(w0, h0));
+    var cw = Math.max(2, Math.round(w0 * s));
+    var ch = Math.max(2, Math.round(h0 * s));
+    var c = document.createElement('canvas');
+    c.width = cw;
+    c.height = ch;
+    var cx = c.getContext('2d');
+    cx.imageSmoothingEnabled = true;
+    cx.imageSmoothingQuality = 'high';
+    cx.drawImage(img, 0, 0, cw, ch);
+    return c;
+  }
+
+  function drawCoverInto(ctx, src, w, h) {
+    var s = Math.max(w / src.width, h / src.height);
+    var dw = src.width * s;
+    var dh = src.height * s;
+    ctx.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+
+  function blurCanvasFrom(src) {
+    var bw = 180;
+    var bh = 320;
+    var mid = document.createElement('canvas');
+    mid.width = Math.round(bw * 3);
+    mid.height = Math.round(bh * 3);
+    var mx = mid.getContext('2d');
+    mx.imageSmoothingEnabled = true;
+    mx.imageSmoothingQuality = 'high';
+    drawCoverInto(mx, src, mid.width, mid.height);
+
+    var out = document.createElement('canvas');
+    out.width = bw;
+    out.height = bh;
+    var ox = out.getContext('2d');
+    ox.imageSmoothingEnabled = true;
+    ox.imageSmoothingQuality = 'high';
+    ox.drawImage(mid, 0, 0, bw, bh);
+    return out;
+  }
+
+  function thumbDataUrl(src) {
+    var tw = 132;
+    var th = Math.max(2, Math.round(tw * (src.height / src.width)));
+    var c = document.createElement('canvas');
+    c.width = tw;
+    c.height = th;
+    var cx = c.getContext('2d');
+    cx.drawImage(src, 0, 0, tw, th);
+    try {
+      return c.toDataURL('image/jpeg', 0.7);
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function handleFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []).filter(function (f) {
+      var name = f.name || '';
+      return /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(name);
+    });
+    if (!files.length) {
+      toast('이미지 파일을 골라 주세요');
+      return Promise.resolve();
+    }
+    busy(true, '사진 ' + files.length + '장 불러오는 중…');
+    var failed = [];
+    var chain = Promise.resolve();
+    files.forEach(function (file) {
+      chain = chain.then(function () {
+        return loadImage(file).then(function (img) {
+          var cv = sourceCanvasFrom(img);
+          state.photos.push({
+            id: photoSeq++,
+            name: file.name || '사진',
+            cv: cv,
+            bg: blurCanvasFrom(cv),
+            thumb: thumbDataUrl(cv),
+            caption: ''
+          });
+        }).catch(function () {
+          failed.push(file.name || '이미지');
+        });
+      });
+    });
+    return chain.then(function () {
+      busy(false);
+      renderPhotoList();
+      refresh();
+      invalidatePreset();
+      if (failed.length) {
+        toast(failed.length + '장은 열지 못했어요. (HEIC는 아이폰 사파리에서만 열려요)');
+      } else if (state.photos.length) {
+        toast(state.photos.length + '장 준비 완료');
+      }
+    });
+  }
+
+  function renderPhotoList() {
+    var list = $('#photoList');
+    list.innerHTML = '';
+    state.photos.forEach(function (p, i) {
+      var li = el('li', 'photo-item');
+      li.setAttribute('data-id', String(p.id));
+
+      var thumbWrap = el('div', 'ph-thumb');
+      if (p.thumb) {
+        var im = new Image();
+        im.src = p.thumb;
+        im.alt = '';
+        thumbWrap.appendChild(im);
+      }
+      thumbWrap.appendChild(el('span', 'ph-num', String(i + 1)));
+
+      var body = el('div', 'ph-body');
+      body.appendChild(el('div', 'ph-name', p.name));
+
+      var cap = el('input', 'ph-caption');
+      cap.type = 'text';
+      cap.maxLength = MAX_CAPTION;
+      cap.placeholder = '이 사진 자막 (선택)';
+      cap.value = p.caption;
+      cap.setAttribute('data-id', String(p.id));
+      if (!state.perPhoto) cap.style.display = 'none';
+      body.appendChild(cap);
+
+      var actions = el('div', 'ph-actions');
+
+      var up = el('button', 'icon-btn', '▲');
+      up.type = 'button';
+      up.title = '위로';
+      up.setAttribute('aria-label', '위로 이동');
+      up.setAttribute('data-act', 'up');
+      up.setAttribute('data-id', String(p.id));
+      up.disabled = i === 0;
+
+      var down = el('button', 'icon-btn', '▼');
+      down.type = 'button';
+      down.title = '아래로';
+      down.setAttribute('aria-label', '아래로 이동');
+      down.setAttribute('data-act', 'down');
+      down.setAttribute('data-id', String(p.id));
+      down.disabled = i === state.photos.length - 1;
+
+      var del = el('button', 'icon-btn danger', '✕');
+      del.type = 'button';
+      del.title = '삭제';
+      del.setAttribute('aria-label', '이 사진 삭제');
+      del.setAttribute('data-act', 'del');
+      del.setAttribute('data-id', String(p.id));
+
+      actions.appendChild(up);
+      actions.appendChild(down);
+      actions.appendChild(del);
+
+      li.appendChild(thumbWrap);
+      li.appendChild(body);
+      li.appendChild(actions);
+      list.appendChild(li);
+    });
+
+    $('#photoEmpty').style.display = state.photos.length ? 'none' : 'block';
+    $('#photoCount').textContent = state.photos.length ? state.photos.length + '장' : '';
+  }
+
+  function movePhoto(id, delta) {
+    var i = idxOf(id);
+    var j = i + delta;
+    if (i < 0 || j < 0 || j >= state.photos.length) return;
+    var tmp = state.photos[i];
+    state.photos[i] = state.photos[j];
+    state.photos[j] = tmp;
+    renderPhotoList();
+    refresh();
+  }
+
+  function removePhoto(id) {
+    var i = idxOf(id);
+    if (i < 0) return;
+    state.photos.splice(i, 1);
+    renderPhotoList();
+    refresh();
+  }
+
+  function idxOf(id) {
+    var num = parseInt(id, 10);
+    for (var i = 0; i < state.photos.length; i++) {
+      if (state.photos[i].id === num) return i;
+    }
+    return -1;
+  }
+
+  function totalDuration() {
+    return state.photos.length * state.slideSec;
+  }
+
+  /* =======================================================================
+     drawing
+     ======================================================================= */
+  function kenBurnsFor(idx, prog) {
+    var m = idx % 3;
+    if (m === 0) return { zoom: 1 + 0.10 * prog, offX: 0, offY: 0 };
+    if (m === 1) return { zoom: 1.08, offX: (-0.035 + 0.07 * prog), offY: 0 };
+    return { zoom: 1.10 - 0.09 * prog, offX: 0, offY: (-0.02 + 0.04 * prog) };
+  }
+
+  function drawSlide(ctx, w, h, index, kb, dx) {
+    var photo = state.photos[index];
+    if (!photo) return;
+    var zoom = kb ? kb.zoom : 1;
+    var offX = kb ? kb.offX : 0;
+    var offY = kb ? kb.offY : 0;
+
+    if (state.fit === 'blur') {
+      ctx.drawImage(photo.bg, 0, 0, w, h);
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.fillRect(0, 0, w, h);
+
+      var s = Math.min(w / photo.cv.width, h / photo.cv.height) * zoom;
+      var dw = photo.cv.width * s;
+      var dh = photo.cv.height * s;
+      var x = (w - dw) / 2 + offX * w + dx;
+      var y = (h - dh) / 2 + offY * h;
+      ctx.drawImage(photo.cv, x, y, dw, dh);
+      return;
+    }
+
+    var sc = Math.max(w / photo.cv.width, h / photo.cv.height) * zoom;
+    var cw = photo.cv.width * sc;
+    var chh = photo.cv.height * sc;
+    var cx = (w - cw) / 2 + offX * w + dx;
+    var cy = (h - chh) / 2 + offY * h;
+    ctx.drawImage(photo.cv, cx, cy, cw, chh);
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    var rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  function wrapText(ctx, text, maxWidth, maxLines) {
+    var out = [];
+    var paragraphs = String(text).split('\n');
+    for (var p = 0; p < paragraphs.length; p++) {
+      var words = paragraphs[p].split(/\s+/).filter(function (w) { return w.length > 0; });
+      if (!words.length) continue;
+      var line = '';
+      for (var i = 0; i < words.length; i++) {
+        var word = words[i];
+        var candidate = line ? line + ' ' + word : word;
+        if (ctx.measureText(candidate).width <= maxWidth) {
+          line = candidate;
+          continue;
+        }
+        if (line) {
+          out.push(line);
+          line = '';
+        }
+        if (ctx.measureText(word).width <= maxWidth) {
+          line = word;
+          continue;
+        }
+        var chars = Array.from(word);
+        var chunk = '';
+        for (var c = 0; c < chars.length; c++) {
+          if (chunk && ctx.measureText(chunk + chars[c]).width > maxWidth) {
+            out.push(chunk);
+            chunk = chars[c];
+          } else {
+            chunk += chars[c];
+          }
+        }
+        line = chunk;
+      }
+      if (line) out.push(line);
+    }
+    if (out.length > maxLines) out = out.slice(0, maxLines);
+    return out;
+  }
+
+  function captionTextFor(index) {
+    if (state.perPhoto) {
+      var photo = state.photos[index];
+      if (photo && photo.caption && photo.caption.trim()) return photo.caption.trim();
+    }
+    return state.caption.trim();
+  }
+
+  function drawCaption(ctx, w, h, index) {
+    var text = captionTextFor(index);
+    if (!text) return;
+
+    var size = Math.max(8, state.capSize / OUT_W * w);
+    ctx.save();
+    ctx.font = '700 ' + size + 'px ' + FONT_STACK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    var lines = wrapText(ctx, text, w * 0.84, 4);
+    if (!lines.length) {
+      ctx.restore();
+      return;
+    }
+    var lh = size * 1.3;
+    var blockH = lines.length * lh;
+    var top;
+    if (state.capPos === 'top') top = h * 0.09;
+    else if (state.capPos === 'center') top = (h - blockH) / 2;
+    else top = h * 0.86 - blockH;
+    top = Math.max(h * 0.03, top);
+
+    if (state.capStyle === 'box') {
+      var maxLineW = 0;
+      for (var m = 0; m < lines.length; m++) {
+        maxLineW = Math.max(maxLineW, ctx.measureText(lines[m]).width);
+      }
+      var padX = size * 0.52;
+      var padY = size * 0.38;
+      ctx.fillStyle = 'rgba(0,0,0,0.52)';
+      roundRectPath(ctx, w / 2 - maxLineW / 2 - padX, top - padY, maxLineW + padX * 2, blockH + padY * 2, Math.min(size * 0.45, 28));
+      ctx.fill();
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var y = top + lh * (i + 0.5);
+      if (state.capStyle === 'outline') {
+        ctx.lineWidth = Math.max(2, size * 0.15);
+        ctx.lineJoin = 'round';
+        ctx.miterLimit = 2;
+        ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+        ctx.strokeText(lines[i], w / 2, y);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(lines[i], w / 2, y);
+      } else if (state.capStyle === 'box') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(lines[i], w / 2, y);
+      } else {
+        ctx.shadowColor = 'rgba(0,0,0,0.85)';
+        ctx.shadowBlur = size * 0.5;
+        ctx.shadowOffsetY = size * 0.08;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(lines[i], w / 2, y);
+        ctx.shadowColor = 'rgba(0,0,0,0)';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawEmptyState(ctx, w, h) {
+    var g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#1b1b2e');
+    g.addColorStop(1, '#08080d');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = '600 ' + Math.round(w * 0.05) + 'px ' + FONT_STACK;
+    ctx.fillText('사진을 올리면', w / 2, h / 2 - w * 0.055);
+    ctx.fillText('여기에 미리보기가 나와요', w / 2, h / 2 + w * 0.02);
+  }
+
+  function drawFrame(ctx, w, h, t) {
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+
+    var n = state.photos.length;
+    if (!n) {
+      drawEmptyState(ctx, w, h);
+      ctx.restore();
+      return;
+    }
+
+    var d = state.slideSec;
+    var total = n * d;
+    var tt = clamp(t, 0, total - 0.001);
+    var idx = clamp(Math.floor(tt / d), 0, n - 1);
+    var local = tt - idx * d;
+    var prog = clamp(local / d, 0, 1);
+    var transDur = Math.min(0.7, d * 0.4);
+    var prev = idx - 1;
+
+    var kbNow = state.transition === 'kenburns' ? kenBurnsFor(idx, prog) : { zoom: 1, offX: 0, offY: 0 };
+
+    if (prev >= 0 && local < transDur) {
+      var e = clamp(local / transDur, 0, 1);
+      e = e * e * (3 - 2 * e);
+      var kbPrev = state.transition === 'kenburns' ? kenBurnsFor(prev, 1) : { zoom: 1, offX: 0, offY: 0 };
+      if (state.transition === 'slide') {
+        drawSlide(ctx, w, h, prev, kbPrev, -e * w);
+        drawSlide(ctx, w, h, idx, kbNow, (1 - e) * w);
+      } else {
+        drawSlide(ctx, w, h, prev, kbPrev, 0);
+        ctx.globalAlpha = e;
+        drawSlide(ctx, w, h, idx, kbNow, 0);
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      drawSlide(ctx, w, h, idx, kbNow, 0);
+    }
+
+    drawCaption(ctx, w, h, idx);
+    ctx.restore();
+  }
+
+  function drawPreviewFrame(t) {
+    drawFrame(pctx, PREV_W, PREV_H, t);
+    updateTimeLabel(t);
+  }
+
+  function updateTimeLabel(t) {
+    var total = totalDuration();
+    var tt = clamp(t, 0, total);
+    $('#timeLabel').textContent = fmtClock(tt) + ' / ' + fmtClock(total);
+    var seek = $('#seek');
+    if (document.activeElement !== seek) {
+      seek.value = String(total > 0 ? Math.round(tt / total * 1000) : 0);
+    }
+  }
+
+  /* =======================================================================
+     audio
+     ======================================================================= */
+  var actx = null;
+
+  function audioCtx() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      actx = new AC();
+    }
+    return actx;
+  }
+
+  function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function startRendering(oc) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      oc.oncomplete = function (ev) {
+        if (settled) return;
+        settled = true;
+        resolve(ev.renderedBuffer);
+      };
+      try {
+        var p = oc.startRendering();
+        if (p && typeof p.then === 'function') {
+          p.then(function (buf) {
+            if (settled) return;
+            settled = true;
+            resolve(buf);
+          }, function (err) {
+            if (settled) return;
+            settled = true;
+            reject(err);
+          });
+        }
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  function note(oc, out, freq, t0, dur, vol, type, attack, harmonic) {
+    var g = oc.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + Math.max(dur, attack + 0.06));
+    g.connect(out);
+
+    var o = oc.createOscillator();
+    o.type = type;
+    o.frequency.value = freq;
+    o.connect(g);
+    o.start(t0);
+    o.stop(t0 + dur + 0.06);
+
+    if (harmonic) {
+      var g2 = oc.createGain();
+      g2.gain.value = 0.3;
+      var o2 = oc.createOscillator();
+      o2.type = 'sine';
+      o2.frequency.value = freq * 2;
+      o2.connect(g2);
+      g2.connect(g);
+      o2.start(t0);
+      o2.stop(t0 + dur + 0.06);
+    }
+  }
+
+  function pad(oc, out, freq, t0, dur, vol) {
+    var g = oc.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.9, dur * 0.35));
+    g.gain.setValueAtTime(vol, t0 + Math.max(0.9, dur * 0.7));
+    g.gain.linearRampToValueAtTime(0, t0 + dur);
+    g.connect(out);
+
+    var o = oc.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    o.connect(g);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+
+    var o2 = oc.createOscillator();
+    o2.type = 'triangle';
+    o2.frequency.value = freq * 1.005;
+    var g2 = oc.createGain();
+    g2.gain.value = 0.5;
+    o2.connect(g2);
+    g2.connect(g);
+    o2.start(t0);
+    o2.stop(t0 + dur + 0.05);
+  }
+
+  function makeNoiseBuffer(oc, seconds) {
+    var len = Math.max(1, Math.floor(oc.sampleRate * seconds));
+    var buf = oc.createBuffer(1, len, oc.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  function buildPiano(oc, out, seconds) {
+    var bpm = 66;
+    var beat = 60 / bpm;
+    var barLen = beat * 4;
+    var prog = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 60], [55, 59, 62, 67]];
+    var pat = [0, 1, 2, 3, 2, 1, 2, 1];
+    var bars = Math.ceil(seconds / barLen) + 1;
+
+    for (var b = 0; b < bars; b++) {
+      var barStart = b * barLen;
+      if (barStart > seconds) break;
+      var chord = prog[b % prog.length];
+
+      note(oc, out, midiToFreq(chord[0] - 12), barStart, barLen * 0.9, 0.16, 'sine', 0.03);
+      pad(oc, out, midiToFreq(chord[0]), barStart, barLen * 1.02, 0.035);
+      pad(oc, out, midiToFreq(chord[1]), barStart, barLen * 1.02, 0.026);
+      pad(oc, out, midiToFreq(chord[2]), barStart, barLen * 1.02, 0.022);
+
+      for (var i = 0; i < 8; i++) {
+        var t0 = barStart + i * (barLen / 8);
+        if (t0 > seconds) break;
+        var midi = chord[pat[i]] + (i >= 4 ? 12 : 0);
+        note(oc, out, midiToFreq(midi), t0, 1.5, i === 0 ? 0.14 : 0.1, 'triangle', 0.006, true);
+      }
+    }
+  }
+
+  function kick(oc, out, t) {
+    var o = oc.createOscillator();
+    var g = oc.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(135, t);
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.13);
+    g.gain.setValueAtTime(0.85, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    o.connect(g);
+    g.connect(out);
+    o.start(t);
+    o.stop(t + 0.36);
+  }
+
+  function snare(oc, out, noise, t) {
+    var s = oc.createBufferSource();
+    s.buffer = noise;
+    var f = oc.createBiquadFilter();
+    f.type = 'highpass';
+    f.frequency.value = 1600;
+    var g = oc.createGain();
+    g.gain.setValueAtTime(0.3, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+    s.connect(f);
+    f.connect(g);
+    g.connect(out);
+    s.start(t);
+    s.stop(t + 0.19);
+
+    var o = oc.createOscillator();
+    o.type = 'triangle';
+    o.frequency.value = 185;
+    var g2 = oc.createGain();
+    g2.gain.setValueAtTime(0.1, t);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    o.connect(g2);
+    g2.connect(out);
+    o.start(t);
+    o.stop(t + 0.1);
+  }
+
+  function hat(oc, out, noise, t, vol) {
+    var s = oc.createBufferSource();
+    s.buffer = noise;
+    s.playbackRate.value = 1.6;
+    var f = oc.createBiquadFilter();
+    f.type = 'highpass';
+    f.frequency.value = 8200;
+    var g = oc.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.055);
+    s.connect(f);
+    f.connect(g);
+    g.connect(out);
+    s.start(t);
+    s.stop(t + 0.07);
+  }
+
+  function buildBeat(oc, out, seconds) {
+    var bpm = 108;
+    var beat = 60 / bpm;
+    var barLen = beat * 4;
+    var noise = makeNoiseBuffer(oc, 1);
+    var roots = [33, 29, 24, 31];
+    var melody = [69, 72, 76, 72, 74, 72, 69, 67];
+    var bars = Math.ceil(seconds / barLen) + 1;
+
+    for (var b = 0; b < bars; b++) {
+      var barStart = b * barLen;
+      if (barStart > seconds) break;
+
+      kick(oc, out, barStart);
+      kick(oc, out, barStart + beat * 2);
+      kick(oc, out, barStart + beat * 3.5);
+      snare(oc, out, noise, barStart + beat);
+      snare(oc, out, noise, barStart + beat * 3);
+
+      for (var h = 0; h < 8; h++) {
+        var ht = barStart + h * beat / 2;
+        if (ht > seconds) break;
+        hat(oc, out, noise, ht, h % 2 === 0 ? 0.075 : 0.045);
+      }
+
+      for (var i = 0; i < 8; i++) {
+        var bt = barStart + i * beat / 2;
+        if (bt > seconds) break;
+        note(oc, out, midiToFreq(roots[b % roots.length] + (i % 4 === 3 ? 7 : 0)), bt, beat * 0.4, 0.16, 'triangle', 0.004);
+      }
+
+      for (var k = 0; k < 4; k++) {
+        var mt = barStart + k * beat;
+        if (mt > seconds) break;
+        note(oc, out, midiToFreq(melody[(b * 3 + k) % melody.length]), mt, beat * 0.7, 0.06, 'sine', 0.005, true);
+      }
+    }
+  }
+
+  function renderPreset(kind, seconds, sampleRate) {
+    var sr = sampleRate || 44100;
+    var frames = Math.max(1, Math.ceil(seconds * sr));
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var oc = new OAC(1, frames, sr);
+    var master = oc.createGain();
+    master.gain.value = kind === 'beat' ? 1.0 : 2.4;
+    master.connect(oc.destination);
+    if (kind === 'beat') buildBeat(oc, master, seconds);
+    else buildPiano(oc, master, seconds);
+    return startRendering(oc);
+  }
+
+  var presetCache = { key: '', buffer: null, promise: null };
+  var fileCache = { key: '', buffer: null, promise: null };
+  var musicBuffer = null;
+  var prepSeq = 0;
+
+  function audioKey() {
+    if (state.music === 'none') return 'none';
+    if (state.music === 'file') {
+      var f = state.audioFile;
+      return 'file:' + (f ? (f.name + ':' + f.size) : 'none');
+    }
+    return 'preset:' + state.music + ':' + totalDuration().toFixed(2);
+  }
+
+  function invalidatePreset() {
+    presetCache.key = '';
+    presetCache.buffer = null;
+    presetCache.promise = null;
+  }
+
+  function decodeAudioFile(file) {
+    var ac = audioCtx();
+    return file.arrayBuffer().then(function (ab) {
+      return new Promise(function (resolve, reject) {
+        var settled = false;
+        var ok = function (buf) {
+          if (settled) return;
+          settled = true;
+          resolve(buf);
+        };
+        var fail = function (err) {
+          if (settled) return;
+          settled = true;
+          reject(err || new Error('decode failed'));
+        };
+        try {
+          var p = ac.decodeAudioData(ab, ok, fail);
+          if (p && typeof p.then === 'function') p.then(ok, fail);
+        } catch (err) {
+          fail(err);
+        }
+      });
+    });
+  }
+
+  function getMusicBuffer() {
+    if (state.music === 'none') return Promise.resolve(null);
+
+    if (state.music === 'file') {
+      var f = state.audioFile;
+      if (!f) return Promise.resolve(null);
+      var fk = audioKey();
+      if (fileCache.key === fk && fileCache.buffer) return Promise.resolve(fileCache.buffer);
+      if (fileCache.key === fk && fileCache.promise) return fileCache.promise;
+      fileCache.key = fk;
+      fileCache.buffer = null;
+      fileCache.promise = decodeAudioFile(f).then(function (buf) {
+        fileCache.buffer = buf;
+        fileCache.promise = null;
+        return buf;
+      }, function (err) {
+        fileCache.promise = null;
+        throw err;
+      });
+      return fileCache.promise;
+    }
+
+    var key = audioKey();
+    if (presetCache.key === key && presetCache.buffer) return Promise.resolve(presetCache.buffer);
+    if (presetCache.key === key && presetCache.promise) return presetCache.promise;
+    presetCache.key = key;
+    presetCache.buffer = null;
+    var ac = audioCtx();
+    presetCache.promise = renderPreset(state.music, Math.max(1, totalDuration() + 0.5), ac.sampleRate).then(function (buf) {
+      presetCache.buffer = buf;
+      presetCache.promise = null;
+      return buf;
+    }, function (err) {
+      presetCache.promise = null;
+      throw err;
+    });
+    return presetCache.promise;
+  }
+
+  function setAudioStatus(text) {
+    $('#audioStatus').textContent = text || '';
+  }
+
+  function prepareAudio() {
+    var seq = ++prepSeq;
+    if (state.music === 'none') {
+      musicBuffer = null;
+      setAudioStatus('배경음 없이 만듭니다.');
+      return Promise.resolve(null);
+    }
+    if (state.music === 'file' && !state.audioFile) {
+      musicBuffer = null;
+      setAudioStatus('음악 파일을 골라 주세요.');
+      return Promise.resolve(null);
+    }
+    setAudioStatus('음악 준비 중…');
+    return getMusicBuffer().then(function (buf) {
+      if (seq !== prepSeq) return null;
+      musicBuffer = buf;
+      if (buf) {
+        var label = state.music === 'file' ? (' · ' + (state.audioFile ? state.audioFile.name : '')) : '';
+        setAudioStatus('준비됨 · ' + fmtClock(buf.duration) + label);
+      } else {
+        setAudioStatus('음악 없이 만듭니다.');
+      }
+      return buf;
+    }, function () {
+      if (seq !== prepSeq) return null;
+      musicBuffer = null;
+      setAudioStatus('음악을 열지 못했어요.');
+      toast('음악 파일을 열지 못했어요. MP3 / M4A / WAV 파일인지 확인해 주세요.');
+      return null;
+    });
+  }
+
+  function scheduleFade(gainNode, startAt, duration) {
+    var fadeIn = Math.min(0.45, duration * 0.15);
+    var fadeOut = Math.min(0.8, duration * 0.2);
+    var t0 = startAt;
+    var t1 = startAt + duration;
+    gainNode.gain.setValueAtTime(0.0001, t0);
+    gainNode.gain.linearRampToValueAtTime(1, t0 + fadeIn);
+    gainNode.gain.setValueAtTime(1, Math.max(t0 + fadeIn, t1 - fadeOut));
+    gainNode.gain.linearRampToValueAtTime(0.0001, t1);
+  }
+
+  /* =======================================================================
+     preview playback
+     ======================================================================= */
+  var preview = { playing: false, t: 0, raf: 0, ms0: 0, t0: 0, nodes: [], volNode: null };
+
+  function startPlayback() {
+    var total = totalDuration();
+    if (!state.photos.length || total <= 0) {
+      toast('사진을 먼저 올려 주세요');
+      return;
+    }
+    stopPlayback();
+    if (preview.t >= total - 0.05) preview.t = 0;
+
+    var ac = audioCtx();
+    if (ac.state === 'suspended') ac.resume();
+
+    if (musicBuffer && musicBuffer.duration > 0) {
+      try {
+        var startAt = ac.currentTime + 0.04;
+        var remain = Math.max(0.2, total - preview.t);
+        var src = ac.createBufferSource();
+        src.buffer = musicBuffer;
+        src.loop = musicBuffer.duration < total - 0.05;
+        var fade = ac.createGain();
+        var vol = ac.createGain();
+        vol.gain.value = state.volume;
+        src.connect(fade);
+        fade.connect(vol);
+        vol.connect(ac.destination);
+        preview.volNode = vol;
+        scheduleFade(fade, startAt, remain);
+        var offset = src.loop ? (preview.t % musicBuffer.duration) : Math.min(preview.t, Math.max(0, musicBuffer.duration - 0.05));
+        src.start(startAt, offset);
+        src.stop(startAt + remain + 0.1);
+        preview.nodes.push(src);
+      } catch (err) {
+        /* 음악 없이 재생 */
+      }
+    }
+
+    preview.playing = true;
+    preview.ms0 = performance.now();
+    preview.t0 = preview.t;
+    var btn = $('#playBtn');
+    btn.textContent = '❚❚';
+    btn.setAttribute('aria-label', '정지');
+    preview.raf = requestAnimationFrame(tickPlayback);
+  }
+
+  function tickPlayback() {
+    if (!preview.playing) return;
+    var total = totalDuration();
+    var t = preview.t0 + (performance.now() - preview.ms0) / 1000;
+    if (t >= total) {
+      preview.t = total;
+      drawPreviewFrame(total - 0.001);
+      stopPlayback();
+      return;
+    }
+    preview.t = t;
+    drawPreviewFrame(t);
+    preview.raf = requestAnimationFrame(tickPlayback);
+  }
+
+  function stopPlayback() {
+    preview.playing = false;
+    if (preview.raf) cancelAnimationFrame(preview.raf);
+    preview.raf = 0;
+    for (var i = 0; i < preview.nodes.length; i++) {
+      try { preview.nodes[i].stop(); } catch (err) { /* already stopped */ }
+    }
+    preview.nodes = [];
+    preview.volNode = null;
+    var btn = $('#playBtn');
+    btn.textContent = '▶';
+    btn.setAttribute('aria-label', '재생');
+  }
+
+  /* =======================================================================
+     recording
+     ======================================================================= */
+  var MIME_CANDIDATES = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1.4D401F,mp4a.40.2',
+    'video/mp4;codecs=avc1,mp4a',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm'
+  ];
+
+  function pickMime() {
+    if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return '';
+    for (var i = 0; i < MIME_CANDIDATES.length; i++) {
+      try {
+        if (MediaRecorder.isTypeSupported(MIME_CANDIDATES[i])) return MIME_CANDIDATES[i];
+      } catch (err) {
+        /* continue */
+      }
+    }
+    return '';
+  }
+
+  function mimeLabel(mime) {
+    if (!mime) return '지원 안 됨';
+    return mime.indexOf('mp4') >= 0 ? 'MP4' : 'WEBM';
+  }
+
+  function extForMime(mime) {
+    return mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+  }
+
+  var rendering = false;
+  var renderRaf = 0;
+  var rec = null;
+  var recChunks = [];
+  var renderNodes = [];
+  var renderStuff = null;
+  var lastBlob = null;
+  var lastFileName = '';
+  var resultUrl = '';
+
+  function stamp() {
+    var d = new Date();
+    return String(d.getFullYear()) + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes());
+  }
+
+  function setProgress(ratio, label) {
+    var pct = Math.round(clamp(ratio, 0, 1) * 100);
+    $('#renderBar').style.width = pct + '%';
+    $('#renderPct').textContent = pct + '%';
+    if (label !== undefined) $('#renderNote').textContent = label;
+  }
+
+  function makeRecorder(stream, mime) {
+    var attempts = [
+      { mimeType: mime, videoBitsPerSecond: 10000000, audioBitsPerSecond: 128000 },
+      { mimeType: mime },
+      { videoBitsPerSecond: 10000000, audioBitsPerSecond: 128000 },
+      {}
+    ];
+    for (var i = 0; i < attempts.length; i++) {
+      try {
+        return new MediaRecorder(stream, attempts[i]);
+      } catch (err) {
+        /* 이 옵션 조합이 안 되면 다음 조합으로 */
+      }
+    }
+    return null;
+  }
+
+  function startRender() {
+    if (rendering) return;
+    var total = totalDuration();
+    if (!state.photos.length || total <= 0) {
+      toast('사진을 먼저 올려 주세요');
+      return;
+    }
+    var mime = pickMime();
+    if (!mime) {
+      toast('이 브라우저는 영상 녹화를 지원하지 않아요. 사파리·크롬 최신 버전에서 열어 주세요.');
+      return;
+    }
+    if (typeof MediaRecorder === 'undefined') {
+      toast('이 브라우저는 영상 녹화를 지원하지 않아요.');
+      return;
+    }
+
+    stopPlayback();
+    rendering = true;
+    $('#renderBtn').disabled = true;
+    $('#resultCard').style.display = 'none';
+    $('#progressWrap').classList.add('show');
+    setProgress(0, '준비 중…');
+
+    var ac = audioCtx();
+    if (ac.state === 'suspended') ac.resume();
+
+    prepareAudio().then(function (buf) {
+      if (!rendering) return;
+      runCapture(mime, total, buf);
+    });
+  }
+
+  function runCapture(mime, total, buf) {
+    var ac = audioCtx();
+    renderCanvas.width = OUT_W;
+    renderCanvas.height = OUT_H;
+    $('#previewFrame').classList.add('rendering');
+
+    drawFrame(rctx, OUT_W, OUT_H, 0);
+
+    var stream = renderCanvas.captureStream(30);
+    var tracks = stream.getVideoTracks().slice(0, 1);
+    var dest = null;
+
+    if (buf) {
+      try {
+        dest = ac.createMediaStreamDestination();
+        var src = ac.createBufferSource();
+        src.buffer = buf;
+        src.loop = buf.duration < total - 0.05;
+        var fade = ac.createGain();
+        var vol = ac.createGain();
+        vol.gain.value = state.volume;
+        src.connect(fade);
+        fade.connect(vol);
+        vol.connect(dest);
+        vol.connect(ac.destination);
+        renderNodes.push(src);
+        renderStuff = { src: src, fade: fade };
+      } catch (err) {
+        dest = null;
+      }
+    }
+
+    if (dest) {
+      var audioTracks = dest.stream.getAudioTracks();
+      if (audioTracks.length) tracks = tracks.concat(audioTracks);
+    }
+
+    var combined = new MediaStream(tracks);
+    var typeToUse = mime;
+    rec = makeRecorder(combined, typeToUse);
+    if (!rec) {
+      rendering = false;
+      $('#previewFrame').classList.remove('rendering');
+      $('#renderBtn').disabled = false;
+      $('#progressWrap').classList.remove('show');
+      if (lastBlob) $('#resultCard').style.display = 'block';
+      toast('녹화를 시작할 수 없어요. 사파리·크롬 최신 버전에서 다시 시도해 주세요.');
+      return;
+    }
+
+    recChunks = [];
+    var baseMime = (rec.mimeType || typeToUse || 'video/mp4').split(';')[0];
+
+    rec.ondataavailable = function (ev) {
+      if (ev.data && ev.data.size) recChunks.push(ev.data);
+    };
+
+    rec.onstop = function () {
+      var blob = new Blob(recChunks, { type: baseMime });
+      recChunks = [];
+      if (!blob.size) {
+        toast('녹화된 데이터가 없어요. 다시 시도해 주세요.');
+      } else {
+        showResult(blob, baseMime);
+      }
+      finishCleanup();
+    };
+
+    rec.onerror = function (ev) {
+      toast('녹화 중 오류가 발생했어요');
+      if (ev && ev.error && ev.error.message) console.warn(ev.error.message);
+      finishCleanup();
+    };
+
+    try {
+      rec.start();
+    } catch (err) {
+      rendering = false;
+      $('#previewFrame').classList.remove('rendering');
+      $('#renderBtn').disabled = false;
+      $('#progressWrap').classList.remove('show');
+      if (lastBlob) $('#resultCard').style.display = 'block';
+      toast('녹화를 시작할 수 없어요. 다른 브라우저에서 시도해 주세요.');
+      return;
+    }
+
+    setProgress(0, '녹화 중…');
+
+    /* 0.1초 뒤 음악과 타임라인을 함께 시작 */
+    setTimeout(function () {
+      if (!rendering) return;
+      var startAt = ac.currentTime + 0.05;
+      if (renderStuff && renderStuff.src) {
+        try {
+          scheduleFade(renderStuff.fade, startAt, total);
+          renderStuff.src.start(startAt);
+          renderStuff.src.stop(startAt + total + 0.2);
+        } catch (err) {
+          /* 무음으로 계속 */
+        }
+      }
+      var startMs = performance.now() + 50;
+      var tick = function () {
+        if (!rendering) return;
+        var t = (performance.now() - startMs) / 1000;
+        var tt = clamp(t, 0, total);
+        drawFrame(rctx, OUT_W, OUT_H, tt);
+        setProgress(tt / total, '녹화 중… ' + Math.round(tt * 10) / 10 + 's / ' + (Math.round(total * 10) / 10) + 's');
+        if (t >= total + 0.12) {
+          endRender();
+          return;
+        }
+        renderRaf = requestAnimationFrame(tick);
+      };
+      renderRaf = requestAnimationFrame(tick);
+    }, 100);
+  }
+
+  function endRender() {
+    if (!rendering) return;
+    rendering = false;
+    if (renderRaf) cancelAnimationFrame(renderRaf);
+    renderRaf = 0;
+    setProgress(1, '마무리 중…');
+    for (var i = 0; i < renderNodes.length; i++) {
+      try { renderNodes[i].stop(); } catch (err) { /* noop */ }
+    }
+    renderNodes = [];
+    try {
+      if (rec && rec.state !== 'inactive') rec.stop();
+    } catch (err) {
+      finishCleanup();
+    }
+  }
+
+  function finishCleanup() {
+    rendering = false;
+    renderStuff = null;
+    $('#previewFrame').classList.remove('rendering');
+    $('#renderBtn').disabled = !pickMime() || !state.photos.length;
+    var note = $('#renderNote');
+    if (note.textContent === '마무리 중…') note.textContent = '';
+  }
+
+  function showResult(blob, baseMime) {
+    lastBlob = blob;
+    var ext = extForMime(baseMime);
+    lastFileName = 'shorts_' + stamp() + '.' + ext;
+
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+    resultUrl = URL.createObjectURL(blob);
+
+    var video = $('#resultVideo');
+    video.src = resultUrl;
+
+    $('#resultMeta').textContent = lastFileName + ' · ' + fmtBytes(blob.size) + ' · ' + baseMime;
+
+    var link = $('#downloadLink');
+    link.href = resultUrl;
+    link.download = lastFileName;
+    link.textContent = '파일로 저장 (' + ext.toUpperCase() + ')';
+
+    var hint = $('#resultHint');
+    if (ext === 'mp4') {
+      hint.textContent = '아이폰: [파일로 저장] 후 파일 앱에서 확인하거나, [공유] → 사진에 저장을 눌러 주세요. PC: 다운로드 폴더에 저장됩니다.';
+    } else {
+      hint.textContent = '이 브라우저는 MP4 대신 WEBM으로 저장했어요. MP4가 필요하면 아이폰 사파리나 최신 크롬에서 다시 만들어 주세요.';
+    }
+
+    var shareBtn = $('#shareBtn');
+    shareBtn.style.display = 'none';
+    if (navigator.canShare && typeof File !== 'undefined') {
+      try {
+        var file = new File([blob], lastFileName, { type: baseMime });
+        if (navigator.canShare({ files: [file] })) shareBtn.style.display = '';
+      } catch (err) {
+        /* 공유 미지원 */
+      }
+    }
+
+    $('#resultCard').style.display = 'block';
+    $('#progressWrap').classList.remove('show');
+    $('#renderBtn').disabled = !pickMime() || !state.photos.length;
+    $('#renderBtn').textContent = '다시 만들기';
+    try {
+      video.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (err) {
+      /* noop */
+    }
+  }
+
+  function shareResult() {
+    if (!lastBlob) return;
+    var proceed = function () {
+      try {
+        var file = new File([lastBlob], lastFileName, { type: lastBlob.type });
+        var res = navigator.share({ files: [file], title: '쇼츠 영상' });
+        if (res && typeof res.catch === 'function') res.catch(function () { });
+      } catch (err) {
+        toast('공유를 열 수 없어요. [파일로 저장]을 이용해 주세요.');
+      }
+    };
+    if (actx && actx.state === 'suspended') actx.resume();
+    proceed();
+  }
+
+  /* =======================================================================
+     ui wiring
+     ======================================================================= */
+  var step = 1;
+
+  function setStep(next) {
+    if (rendering) {
+      toast('영상을 만드는 중이에요. 끝난 뒤에 이동할 수 있어요.');
+      return;
+    }
+    step = clamp(next, 1, 3);
+    $$('.panel').forEach(function (p, i) {
+      p.classList.toggle('active', i + 1 === step);
+    });
+    $$('.step-pill').forEach(function (b) {
+      var s = parseInt(b.getAttribute('data-step'), 10);
+      b.classList.toggle('active', s === step);
+      b.classList.toggle('done', s < step);
+    });
+    $('#prevBtn').disabled = step === 1;
+    $('#nextBtn').textContent = step === 1 ? '다음: 자막·음악' : (step === 2 ? '다음: 미리보기·저장' : '처음으로');
+    $('#layout').classList.toggle('preview-first', step === 3);
+    if (step < 3) stopPlayback();
+    try {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } catch (err) {
+      window.scrollTo(0, 0);
+    }
+    refresh();
+    if (step === 3) prepareAudio();
+  }
+
+  function refresh() {
+    var total = totalDuration();
+    var count = state.photos.length;
+
+    $('#sumPhotos').textContent = count + '장';
+    $('#sumDuration').textContent = total.toFixed(1) + '초';
+    var mime = pickMime();
+    $('#sumFormat').textContent = mimeLabel(mime);
+
+    var musicNames = { none: '배경음 없음', piano: '잔잔한 피아노', beat: '경쾌한 비트', file: '내 음악 파일' };
+    var musicLine = musicNames[state.music] || '배경음 없음';
+    if (state.music === 'file' && state.audioFile) musicLine += ' · ' + state.audioFile.name;
+    $('#sumMusicNote').textContent = '음악: ' + musicLine;
+
+    $('#nextBtn').disabled = step === 1 && count === 0;
+    $('#renderBtn').disabled = !mime || count === 0 || rendering;
+    $('#renderBtn').textContent = !mime ? '이 브라우저는 녹화 미지원' : (lastBlob ? '다시 만들기' : '영상 만들기 (' + mimeLabel(mime) + ' 저장)');
+    $('#playBtn').disabled = count === 0;
+
+    if (preview.t > total) preview.t = Math.max(0, total - 0.05);
+    if (!preview.playing) drawPreviewFrame(preview.t);
+  }
+
+  function scheduleMini() {
+    if (preview.playing) return;
+    drawPreviewFrame(preview.t);
+  }
+
+  function bindSeg(sel, apply) {
+    var group = $(sel);
+    group.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('.seg-btn') : null;
+      if (!btn) return;
+      var val = btn.getAttribute('data-val');
+      $$(sel + ' .seg-btn').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      apply(val);
+    });
+  }
+
+  function initUi() {
+    /* step nav */
+    $('#prevBtn').addEventListener('click', function () {
+      if (step === 1) return;
+      setStep(step - 1);
+    });
+    $('#nextBtn').addEventListener('click', function () {
+      if (step === 3) {
+        setStep(1);
+        return;
+      }
+      if (step === 1 && !state.photos.length) {
+        toast('사진을 먼저 올려 주세요');
+        return;
+      }
+      setStep(step + 1);
+    });
+    $$('.step-pill').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var s = parseInt(b.getAttribute('data-step'), 10);
+        if (s > 1 && !state.photos.length) {
+          toast('사진을 먼저 올려 주세요');
+          return;
+        }
+        setStep(s);
+      });
+    });
+
+    /* photo input */
+    $('#pickBtn').addEventListener('click', function () { $('#photoInput').click(); });
+    $('#photoInput').addEventListener('change', function (ev) {
+      handleFiles(ev.target.files);
+      ev.target.value = '';
+    });
+
+    var dropZone = $('#dropZone');
+    ['dragenter', 'dragover'].forEach(function (name) {
+      dropZone.addEventListener(name, function (ev) {
+        ev.preventDefault();
+        dropZone.classList.add('over');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (name) {
+      dropZone.addEventListener(name, function (ev) {
+        ev.preventDefault();
+        dropZone.classList.remove('over');
+      });
+    });
+    dropZone.addEventListener('drop', function (ev) {
+      if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
+        handleFiles(ev.dataTransfer.files);
+      }
+    });
+
+    $('#clearPhotos').addEventListener('click', function () {
+      if (!state.photos.length) return;
+      state.photos = [];
+      renderPhotoList();
+      refresh();
+      invalidatePreset();
+      toast('사진을 모두 지웠어요');
+    });
+
+    /* photo list actions */
+    $('#photoList').addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('button') : null;
+      if (!btn) return;
+      var act = btn.getAttribute('data-act');
+      var id = btn.getAttribute('data-id');
+      if (!act || !id) return;
+      if (act === 'up') movePhoto(id, -1);
+      else if (act === 'down') movePhoto(id, 1);
+      else if (act === 'del') removePhoto(id);
+    });
+
+    $('#photoList').addEventListener('input', function (ev) {
+      var input = ev.target;
+      if (!input.classList || !input.classList.contains('ph-caption')) return;
+      var i = idxOf(input.getAttribute('data-id'));
+      if (i < 0) return;
+      state.photos[i].caption = input.value;
+      scheduleMini();
+    });
+
+    /* step 1 settings */
+    $('#slideSec').addEventListener('change', function (ev) {
+      state.slideSec = parseFloat(ev.target.value) || 3;
+      invalidatePreset();
+      preview.t = 0;
+      refresh();
+    });
+
+    bindSeg('#transGroup', function (val) {
+      state.transition = val;
+      scheduleMini();
+    });
+    bindSeg('#fitGroup', function (val) {
+      state.fit = val;
+      scheduleMini();
+    });
+
+    /* step 2 caption */
+    $('#captionInput').addEventListener('input', function (ev) {
+      state.caption = ev.target.value;
+      $('#captionCount').textContent = String(ev.target.value.length);
+      scheduleMini();
+    });
+
+    bindSeg('#capPosGroup', function (val) {
+      state.capPos = val;
+      scheduleMini();
+    });
+    bindSeg('#capStyleGroup', function (val) {
+      state.capStyle = val;
+      scheduleMini();
+    });
+
+    $('#capSize').addEventListener('input', function (ev) {
+      state.capSize = parseInt(ev.target.value, 10) || 52;
+      $('#capSizeVal').textContent = String(state.capSize);
+      scheduleMini();
+    });
+
+    $('#perPhotoToggle').addEventListener('change', function (ev) {
+      state.perPhoto = !!ev.target.checked;
+      $$('#photoList .ph-caption').forEach(function (input) {
+        input.style.display = state.perPhoto ? '' : 'none';
+      });
+      scheduleMini();
+    });
+
+    /* step 2 music */
+    bindSeg('#musicGroup', function (val) {
+      state.music = val;
+      $('#audioPickWrap').style.display = val === 'file' ? 'block' : 'none';
+      if (val === 'file' && !state.audioFile) setAudioStatus('음악 파일을 골라 주세요.');
+      refresh();
+      if (val === 'none') setAudioStatus('배경음 없이 만듭니다.');
+      else prepareAudio();
+    });
+
+    $('#audioPickBtn').addEventListener('click', function () { $('#audioInput').click(); });
+    $('#audioInput').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      state.audioFile = file;
+      $('#audioName').textContent = file.name + ' · ' + fmtBytes(file.size);
+      fileCache.key = '';
+      fileCache.buffer = null;
+      prepareAudio();
+      refresh();
+    });
+
+    $('#volRange').addEventListener('input', function (ev) {
+      state.volume = clamp(parseInt(ev.target.value, 10) / 100, 0, 1);
+      $('#volVal').textContent = String(ev.target.value);
+      if (preview.volNode) {
+        try { preview.volNode.gain.value = state.volume; } catch (err) { /* noop */ }
+      }
+    });
+
+    $('#testPlayBtn').addEventListener('click', function () {
+      if (state.music === 'none') {
+        toast('내장 음악이나 파일을 먼저 골라 주세요');
+        return;
+      }
+      var ac = audioCtx();
+      if (ac.state === 'suspended') ac.resume();
+      prepareAudio().then(function (buf) {
+        if (!buf) return;
+        var src = ac.createBufferSource();
+        src.buffer = buf;
+        var vol = ac.createGain();
+        vol.gain.value = state.volume;
+        src.connect(vol);
+        vol.connect(ac.destination);
+        src.start();
+        src.stop(ac.currentTime + Math.min(8, buf.duration));
+        toast('8초 미리 듣기');
+      });
+    });
+
+    /* preview player */
+    $('#playBtn').addEventListener('click', function () {
+      if (preview.playing) stopPlayback();
+      else {
+        prepareAudio().then(function () { startPlayback(); });
+      }
+    });
+
+    $('#seek').addEventListener('input', function (ev) {
+      var total = totalDuration();
+      if (!total) return;
+      var wasPlaying = preview.playing;
+      stopPlayback();
+      preview.t = total * (parseFloat(ev.target.value) / 1000);
+      drawPreviewFrame(preview.t);
+      if (wasPlaying) startPlayback();
+    });
+
+    /* render */
+    $('#renderBtn').addEventListener('click', startRender);
+    $('#cancelBtn').addEventListener('click', function () {
+      if (!rendering) return;
+      endRender();
+      toast('중지했어요. 지금까지 만든 부분만 저장됩니다.');
+    });
+    $('#shareBtn').addEventListener('click', shareResult);
+
+    window.addEventListener('beforeunload', function (ev) {
+      if (!rendering) return;
+      ev.preventDefault();
+      ev.returnValue = '';
+      return '';
+    });
+  }
+
+  /* =======================================================================
+     init
+     ======================================================================= */
+  initUi();
+  renderPhotoList();
+  refresh();
+  drawPreviewFrame(0);
+
+  /* 첫 화면에서도 접근성 있게 상태 표시 */
+  setAudioStatus('배경음 없이 만듭니다.');
+  $('#capSizeVal').textContent = String(state.capSize);
+
+  /* 테스트/디버그용 (콘솔에서 확인) */
+  window.SHORTS_MAKER = {
+    state: state,
+    totalDuration: totalDuration,
+    pickMime: pickMime,
+    drawFrame: drawFrame,
+    startRender: startRender
+  };
+})();
+</script>
+</body>
+</html>
